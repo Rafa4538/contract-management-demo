@@ -1,0 +1,116 @@
+// Prisma Schema - Contract Management System Demo
+// Motor: Railway MySQL
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Role {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique @db.VarChar(50)
+  label     String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+  users     User[]
+
+  @@map("roles")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(100)
+  email        String    @unique @db.VarChar(150)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  roleId       Int       @map("role_id")
+  departmentId Int?      @map("department_id")
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  role         Role      @relation(fields: [roleId], references: [id])
+  department   Department? @relation(fields: [departmentId], references: [id])
+  exports      ExportHistory[]
+
+  @@map("users")
+}
+
+model Department {
+  id          Int        @id @default(autoincrement())
+  name        String     @unique @db.VarChar(100)
+  description String?    @db.VarChar(255)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  employees   Employee[]
+  users       User[]
+
+  @@map("departments")
+}
+
+model Employee {
+  id           Int        @id @default(autoincrement())
+  firstName    String     @map("first_name") @db.VarChar(100)
+  lastName     String     @map("last_name") @db.VarChar(100)
+  curp         String     @unique @db.VarChar(18)
+  rfc          String     @unique @db.VarChar(13)
+  email        String?    @db.VarChar(150)
+  phone        String?    @db.VarChar(20)
+  position     String     @db.VarChar(100)
+  salary       Decimal    @db.Decimal(10, 2)
+  hireDate     DateTime   @map("hire_date") @db.Date
+  departmentId Int        @map("department_id")
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  department   Department @relation(fields: [departmentId], references: [id])
+  contracts    Contract[]
+
+  @@map("employees")
+}
+
+model Contract {
+  id           Int              @id @default(autoincrement())
+  employeeId   Int              @map("employee_id")
+  type         ContractType
+  startDate    DateTime         @map("start_date") @db.Date
+  endDate      DateTime?        @map("end_date") @db.Date
+  hoursPerWeek Int?             @map("hours_per_week")
+  observations String?          @db.Text
+  status       ContractStatus   @default(ACTIVE)
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  employee     Employee         @relation(fields: [employeeId], references: [id])
+  exports      ExportHistory[]
+
+  @@map("contracts")
+}
+
+model ExportHistory {
+  id         Int          @id @default(autoincrement())
+  contractId Int          @map("contract_id")
+  userId     Int          @map("user_id")
+  format     ExportFormat
+  createdAt  DateTime     @default(now()) @map("created_at")
+  contract   Contract     @relation(fields: [contractId], references: [id])
+  user       User         @relation(fields: [userId], references: [id])
+
+  @@map("exports_history")
+}
+
+enum ContractType {
+  INDEFINIDO
+  TEMPORAL
+  POR_HORA
+}
+
+enum ContractStatus {
+  ACTIVE
+  EXPIRED
+  TERMINATED
+}
+
+enum ExportFormat {
+  PDF
+  WORD
+}
